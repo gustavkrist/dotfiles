@@ -28,10 +28,15 @@ end
 
 function M.reset_term_colors()
   io.write("\027]104;\a")
+  io.write("\027]110;\a")
+  io.write("\027]111;\a")
+  io.write("\027]112;\a")
 end
 
-function M.set_term_background(text, color, cursor)
-  io.write(string.format("\027]10;%s;%s;%s\a", text, color, cursor))
+function M.set_term_colors(text, bg, cursor)
+  io.write(string.format("\027]10;%s\a", text))
+  io.write(string.format("\027]11;%s\a", bg))
+  io.write(string.format("\027]12;%s\a", cursor))
 end
 
 function M.set_user_var(key, value)

@@ -40,6 +40,7 @@ return {
   },
   {
     "Chaitanyabsprip/fastaction.nvim",
+    enabled = true,
     opts = function()
       ---@param params GetActionConfigParams
       ---@return ActionConfig | nil
@@ -346,6 +347,7 @@ return {
       downloaded_problems_path = "$(HOME)/cpro/problems/$(JUDGE)/$(PROBLEM)/Program.$(FEXT)",
       downloaded_contests_directory = "$(HOME)/cpro/contests/$(JUDGE)/$(CONTEST)",
       downloaded_contests_problems_path = "$(PROBLEM)/Program.$(FEXT)",
+      testcases_directory = "testcases",
       scratch = {
         file = vim.fn.stdpath("cache") .. "/tuna_scratch.$(FEXT)",
         extension = "py", -- language of the scratch when no solution buffer says otherwise
@@ -357,11 +359,11 @@ return {
       compile_command = {
         fsharp = {
           exec = "dotnet",
-          args = { "build", "--no-restore", "--configuration", "Release", "--framework", "net10.0" },
+          args = { "build", "--no-restore", "--configuration", "Release", "--framework", "net11.0" },
         },
       },
       run_command = {
-        fsharp = { exec = "./bin/Release/net10.0/$(DIRNAME)" },
+        fsharp = { exec = "./bin/Release/net11.0/$(DIRNAME)" },
       },
       submit = {
         command = 'cd ~/cpro && submitter "$(URL)" "$(LANG)" "$(FABSPATH)"',
@@ -402,8 +404,8 @@ return {
       ui = {
         theme = {
           background = "#2E3440",
-        }
-      }
+        },
+      },
     },
     cmd = {
       "DiffBandit",
