@@ -4,6 +4,7 @@
 !.config
 .config/*
 !.config/wezterm
+!.config/rex
 !.config/kmonad
 !AppData/
 {{- else }}
