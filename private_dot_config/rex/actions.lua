@@ -1,58 +1,5 @@
-local function selected_session_pref()
-  local result = rex.exec(
-    { "/usr/bin/defaults", "read", "com.superlogical.rex", "Workspace.lastFocusedSession" },
-    { timeout = 2 }
-  )
-  if result == nil or not result.ok then
-    return nil
-  end
-  return (result.stdout:gsub("%s+$", ""))
-end
-
-rex.action({
-  name = "session_switch_collapse",
-  title = "Change Session and Collapse Others",
-  description = "Open the session switcher, wait for a session to be chosen, then fold every other session.",
-  run = function(ctx, args)
-    if ctx.client_id == nil then
-      error("Run this action from Rex, not the command line", 0)
-    end
-    --
-    local before = selected_session_pref()
-    if before == nil then
-      -- The app's preference isn't readable here, which happens on a remote
-      -- host. Fall back to opening the switcher alone.
-      rex.client.queue("session.switch")
-      return
-    end
-
-    -- The app answers as soon as it presents the switcher, so watch its
-    -- recorded selection instead of waiting on the action itself.
-    local performed, err = rex.call("client.perform", {
-      client_id = ctx.client_id,
-      action = "session.switch",
-      origin = "key",
-      timeout_ms = 10000,
-    })
-    if performed == nil then
-      error(err, 0)
-    end
-
-    local poll = table.concat({
-      "before=$1",
-      "for _ in $(seq 1 110); do",
-      '  now=$(/usr/bin/defaults read com.superlogical.rex "Workspace.lastFocusedSession" 2>/dev/null) || exit 2',
-      '  [ "$now" != "$before" ] && exit 0',
-      "  /bin/sleep 0.2",
-      "done",
-      "exit 3",
-    }, "\n")
-    local result = rex.exec({ "/bin/sh", "-c", poll, "sh", before }, { timeout = 26 })
-    if result ~= nil and result.ok then
-      rex.client.queue("session.collapse_others")
-    end
-  end,
-})
+local TERMINAL_CREATOR = "com.superlogical.terminal"
+local SHELL_FLAVOR = "com.superlogical.terminal.shell"
 
 local function layer_has_block(layer, block_id)
   for _, block in ipairs(layer.blocks or {}) do
@@ -198,17 +145,6 @@ rex.action({
 })
 
 rex.action({
-  name = "scroll_bottom",
-  title = "Scroll to bottom of pane",
-  description = "Spam scroll-down to reach bottom",
-  run = function(ctx, args)
-    for _ = 1, 100 do
-      rex.client.queue("client.scroll.page_down")
-    end
-  end,
-})
-
-rex.action({
   name = "changelog",
   title = "Show Rex changelog",
   args = { num_logs = "number?" },
@@ -240,5 +176,150 @@ rex.action({
       error(err, 0)
     end
     return result
+  end,
+})
+
+-- pwd reports a file:// URL when the shell used OSC 7, and a plain path otherwise.
+local function pwd_path(pwd)
+  local path = pwd:match("^file://[^/]*(/.*)$")
+  if path == nil then
+    return pwd
   end
+
+  return (path:gsub("%%(%x%x)", function(hex)
+    return string.char(tonumber(hex, 16))
+  end))
+end
+
+-- Read the working directory of a terminal, preferring the foreground process
+-- over the directory the shell last reported.
+local function block_cwd(block_id)
+  if block_id == nil then
+    return nil
+  end
+
+  local process = rex.block.call(TERMINAL_CREATOR, "process", { block_id = block_id })
+  if process ~= nil then
+    local foreground = process.foreground or process.child
+    if foreground ~= nil and foreground.cwd ~= nil and foreground.cwd ~= "" then
+      return foreground.cwd
+    end
+  end
+
+  local pwd = rex.block.call(TERMINAL_CREATOR, "pwd", { block_id = block_id })
+  if pwd ~= nil and pwd.pwd ~= nil and pwd.pwd ~= "" then
+    return pwd_path(pwd.pwd)
+  end
+
+  return nil
+end
+
+-- Find the working directory of a window, checking its focused block first and
+-- then its other blocks, since a block may not be a terminal.
+local function window_cwd(window)
+  if window == nil then
+    return nil
+  end
+
+  local block_ids = {}
+  for _, layer in ipairs(window.layers or {}) do
+    for _, block in ipairs(layer.blocks or {}) do
+      if block.block_id ~= nil then
+        block_ids[#block_ids + 1] = block.block_id
+      end
+    end
+  end
+
+  -- Check the focused block before the rest.
+  local cwd = block_cwd(window.focused_block_id)
+  if cwd ~= nil then
+    return cwd
+  end
+
+  for _, block_id in ipairs(block_ids) do
+    if block_id ~= window.focused_block_id then
+      cwd = block_cwd(block_id)
+      if cwd ~= nil then
+        return cwd
+      end
+    end
+  end
+
+  return nil
+end
+
+local function new_tab(ctx)
+  local view = rex.session.view({})
+  local active_window
+  local next_window
+  for i, w in ipairs(view.windows or {}) do
+    if w.window_id == view.active_window_id then
+      active_window = w
+      next_window = view.windows[i + 1]
+      break
+    end
+  end
+
+  -- Start the new tab where the active one is working.
+  local cwd = window_cwd(active_window) or block_cwd(ctx.block_id)
+  local options = {}
+  if cwd ~= nil then
+    options.cwd = cwd
+  end
+
+  local new, err = rex.session.new_window({
+    layout = rex.layout.block({ flavor = SHELL_FLAVOR, options = options }),
+  })
+  if new == nil then
+    error(err, 0)
+  end
+  if next_window then
+    rex.session.move_window({
+      window_id = new.window_id,
+      before_window_id = next_window.window_id,
+    })
+  end
+
+  -- Rex.app tracks its own selected tab and does not follow the server's
+  -- active_window_id. Queue a client action to switch the visible tab, after
+  -- giving the app time to receive the new window from the server.
+  if ctx.client_id ~= nil then
+    rex.exec({ "/bin/sleep", "0.1" })
+    rex.client.queue("session.select", {
+      session_id = ctx.session_id,
+      window_id = new.window_id,
+    })
+  end
+  return true
+end
+
+rex.action({
+  name = "create_new_tab_next",
+  title = "Create new tab next to current one",
+  run = new_tab,
+})
+
+rex.action({
+  name = "create_named_session",
+  title = "Create a new session with given name",
+  run = function()
+    local name, _ = rex.ui.input({ title = "Session name" })
+    if name then
+      local res = rex.call("session.create", {
+        label = name,
+        initial_windows = {
+          {
+            layout = {
+              block = {
+                flavor = SHELL_FLAVOR,
+              },
+            },
+          },
+        },
+      })
+      if res and res.session_id then
+        rex.client.queue("session.select", {session_id = res.session_id})
+      end
+    end
+  end,
 })
