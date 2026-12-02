@@ -189,42 +189,62 @@ return {
         preview = {
           modes = { "n", "no", "c", "i" },
           hybrid_modes = { "n", "i" },
-          filetypes = { "codecompanion", "markdown", "python", "ipynb" },
+          filetypes = { "markdown" },
           ignore_buftypes = {},
+          debounce = 10,
         },
         markdown = {
           list_items = {
-            shift_width = function(buffer, item)
-              --- Reduces the `indent` by 1 level.
-              ---
-              ---         indent                      1
-              --- ------------------------- = 1 ÷ --------- = new_indent
-              --- indent * (1 / new_indent)       new_indent
-              ---
-              local parent_indnet = math.max(1, item.indent - vim.bo[buffer].shiftwidth)
-
-              return item.indent * (1 / (parent_indnet * 2))
-            end,
+            -- shift_width = function(buffer, item)
+            --   --- Reduces the `indent` by 1 level.
+            --   ---
+            --   ---         indent                      1
+            --   --- ------------------------- = 1 ÷ --------- = new_indent
+            --   --- indent * (1 / new_indent)       new_indent
+            --   ---
+            --   local parent_indnet = math.max(1, item.indent - vim.bo[buffer].shiftwidth)
+            --
+            --   return item.indent * (1 / (parent_indnet * 2))
+            -- end,
+            -- marker_minus = {
+            --   add_padding = function(_, item)
+            --     return item.indent > 1
+            --   end,
+            -- },
+            -- marker_dot = {
+            --   text = function(_, item)
+            --     return item.marker
+            --   end,
+            --   hl = "@markup.list.markdown",
+            --   add_padding = true,
+            --   conceal_on_checkboxes = true,
+            -- },
+            -- marker_parenthesis = {
+            --   text = function(_, item)
+            --     return item.marker
+            --   end,
+            --   hl = "@markup.list.markdown",
+            --   add_padding = true,
+            --   conceal_on_checkboxes = true,
+            -- },
+            shift_width = 0,
             marker_minus = {
-              add_padding = function(_, item)
-                return item.indent > 1
-              end,
+              add_padding = false,
+              conceal_on_checkboxes = true,
             },
+            marker_plus = { add_padding = false },
+            marker_star = { add_padding = false },
             marker_dot = {
               text = function(_, item)
                 return item.marker
               end,
-              hl = "@markup.list.markdown",
-              add_padding = true,
-              conceal_on_checkboxes = true,
+              add_padding = false,
             },
             marker_parenthesis = {
               text = function(_, item)
                 return item.marker
               end,
-              hl = "@markup.list.markdown",
-              add_padding = true,
-              conceal_on_checkboxes = true,
+              add_padding = false,
             },
           },
           horizontal_rules = {
@@ -312,6 +332,7 @@ return {
           },
           headings = presets.headings.glow,
           block_quotes = presets.block_quotes.obsidian,
+          code_blocks = { pad_amount = 0 },
         },
         markdown_inline = {
           highlights = {
