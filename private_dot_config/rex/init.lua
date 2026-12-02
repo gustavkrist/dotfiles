@@ -1,7 +1,10 @@
 local mod = "ctrl+shift+"
 
--- Plugins
---
+if require("util.os").is_windows() then
+  require("windows").setup(mod)
+else
+  require("mac").setup(mod)
+end
 
 require("actions")
 
@@ -40,9 +43,7 @@ rex.bind(mod .. "b", "client.tab_style.toggle")
 rex.bind(mod .. "e", "client.sidebar.toggle")
 rex.bind(mod .. "a", "client.sidebar.activity.toggle")
 
-require("scratch-pad")
 local splits = require("splits")
-
 splits.bind("ctrl+l", "focus", "right")
 splits.bind("ctrl+h", "focus", "left")
 splits.bind("ctrl+j", "focus", "down")
@@ -72,9 +73,4 @@ rex.bind("cmd+alt+ctrl+shift+v", "client.quick_terminal.toggle")
 rex.bind(mod .. "r", "client.config.reload")
 
 require("ui")
-
-if require("util.os").is_windows() then
-  require("windows")
-else
-  require("mac")
-end
+require("scratch-pad")
