@@ -1,8 +1,9 @@
 ﻿open System.Globalization
 
+open Fake.Core
 open FSharp.Data
-open CliWrap
-open UnMango.CliWrap.FSharp
+
+open Shared
 
 let BASE_URL = "https://blob.superlogical.com/public/changelog/"
 let dkCulture = CultureInfo("da-DK")
@@ -35,34 +36,6 @@ let logString numLogs =
             |> Async.map (String.concat "\n---\n")
     }
 
-let rich input =
-    command "rich" {
-        args [ "-m"; "--force-terminal"; "-" ]
-        stdin (ReadFrom.string input)
-        stderr PipeTo.stderr
-        buffered
-    }
-
-let less =
-    command "less" {
-        args [ "-R" ]
-        stderr PipeTo.stderr
-    }
-
-
-let getTask numLogs =
-    task {
-        let! input = logString numLogs
-        let! richResult = rich input
-        let pager = PipeSource.FromString(richResult.StandardOutput) |>> less
-
-        let! res =
-            pager.ExecuteAsync(fun startInfo -> startInfo.RedirectStandardOutput <- false)
-
-        return res.ExitCode
-    }
-
-
 [<EntryPoint>]
 let main argv =
     let numLogs =
@@ -70,5 +43,17 @@ let main argv =
         | [| n |] -> int n
         | _ -> 10
 
-    let task = getTask numLogs
-    task.Result
+    let logText = logString numLogs |> Async.RunSynchronously
+
+    let pipe = StreamRef.Empty
+
+    CreateProcess.fromRawCommand "rich" [ "-m"; "--force-terminal"; "-" ]
+    |> CreateProcess.withInputString logText
+    |> CreateProcess.withStandardOutput (CreatePipe pipe)
+    |> Proc.start
+    |> ignore
+
+    CreateProcess.fromRawCommand "less" [ "-R" ]
+    |> CreateProcess.withStandardInput (UseStream(true, pipe.Value))
+    |> Proc.run
+    |> Cli.getExitCode

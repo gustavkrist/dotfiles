@@ -1,24 +1,19 @@
 ﻿namespace Shared
 
-
-open CliWrap
-open UnMango.CliWrap.FSharp
+open Fake.Core
 
 module Cli =
-    let execNoRedirect (command: Command) =
-        command.ExecuteAsync(fun startInfo ->
-            startInfo.RedirectStandardInput <- false
-            startInfo.RedirectStandardOutput <- false
-            startInfo.RedirectStandardError <- false)
-        |> CommandTask.op_Implicit
-        |> Async.AwaitTask
+    let runBuffered cmd args =
+        CreateProcess.fromRawCommand cmd args
+        |> CreateProcess.redirectOutput
+        |> Proc.run
+        |> fun out -> out.Result.Output.Trim()
 
-[<AutoOpen>]
-module Builder =
-    type CommandBuilder with
-        [<CustomOperation("execNoRedirect")>]
-        member _.ExecNoRedirect(command: Command) =
-            command.ExecuteAsync(fun startInfo ->
-                startInfo.RedirectStandardInput <- false
-                startInfo.RedirectStandardOutput <- false
-                startInfo.RedirectStandardError <- false)
+    let getExitCode (res: ProcessResult<_>) = res.ExitCode
+
+    let getOutput (res: ProcessResult<ProcessOutput>) = res.Result.Output
+
+
+module CreateProcess =
+    let withInputString (string: string) =
+        CreateProcess.withStandardInput (UseStream(true, new System.IO.StringStream(string, System.Text.Encoding.UTF8)))

@@ -1,16 +1,24 @@
-﻿open CliWrap
-open UnMango.CliWrap.FSharp
+﻿open Fake.Core
+
 open Shared
 
-let cmManaged =
-    command "chezmoi" {
-        args [ "managed"; "--path-style"; "absolute"; "--exclude"; "dirs" ]
-        buffered
-    }
+[<EntryPoint>]
+let main argv =
+    let initialInput =
+        match argv with
+        | [| s |] -> s
+        | _ -> ""
 
-let fzf initialInput =
-    command "fzf" {
-        args
+    let pipe = StreamRef.Empty
+
+    CreateProcess.fromRawCommand "chezmoi" [ "managed"; "--path-style"; "absolute"; "--exclude"; "dirs" ]
+    |> CreateProcess.withStandardOutput (CreatePipe pipe)
+    |> Proc.start
+    |> ignore
+
+    let fileArgs =
+        CreateProcess.fromRawCommand
+            "fzf"
             [
                 "-q"
                 initialInput
@@ -22,45 +30,14 @@ let fzf initialInput =
                 "--preview-window"
                 "~4,+{2}+4/3,<80(down)"
             ]
+        |> CreateProcess.withStandardInput (UseStream(true, pipe.Value))
+        |> CreateProcess.redirectOutput
+        |> Proc.run
+        |> fun out -> out.Result.Output.Trim().Split "\n" |> Array.filter ((<>) "") |> Array.toList
 
-        validation CommandResultValidation.None
-    }
-
-let cmEdit fileArgs =
-    command "chezmoi" {
-        args ([ "edit"; "--apply"; "--watch" ] @ fileArgs)
-        validation CommandResultValidation.None
-        stderr PipeTo.stderr
-        execNoRedirect
-    }
-
-let getTask initialInput =
-    task {
-        let! managedResult = cmManaged
-
-        let files = managedResult.StandardOutput.Split "\n" |> String.concat "\n"
-
-        let! fzfResult = PipeSource.FromString(files) |>> fzf initialInput |> Cli.execBuffered
-
-        let fileArgs =
-            fzfResult.StandardOutput.Trim().Split "\n"
-            |> Array.toList
-            |> List.filter ((<>) "")
-
-        if fileArgs.IsEmpty |> not then
-            let! cmResult = cmEdit fileArgs
-            return cmResult.ExitCode
-        else
-            return 0
-    }
-
-
-[<EntryPoint>]
-let main argv =
-    let initialInput =
-        match argv with
-        | [| s |] -> s
-        | _ -> ""
-
-    let task = getTask initialInput
-    task.Result
+    if fileArgs.IsEmpty |> not then
+        CreateProcess.fromRawCommand "chezmoi" ([ "edit"; "--apply"; "--watch" ] @ fileArgs)
+        |> Proc.run
+        |> Cli.getExitCode
+    else
+        0
