@@ -1,0 +1,214 @@
+import os
+from xonsh.platform import ON_WINDOWS, ON_DARWIN
+
+### PATH ######################################################################
+
+if ON_DARWIN:
+    source-sh $(/opt/homebrew/bin/brew shellenv)
+
+### KEYBINDINGS ###############################################################
+
+def _setup_keybinds():
+    from functools import partial
+    from typing import TypeVar
+
+    from prompt_toolkit import PromptSession, Application
+    from prompt_toolkit.enums import DEFAULT_BUFFER, EditingMode
+    from prompt_toolkit.filters import ViInsertMode, ViNavigationMode
+    from prompt_toolkit.keys import Keys
+    from prompt_toolkit.key_binding import KeyPressEvent
+    from prompt_toolkit.key_binding.vi_state import InputMode
+
+    _T = TypeVar("_T")
+
+    $VI_MODE = True
+
+    @events.on_ptk_create
+    def custom_keybindings(bindings, **_kwargs):
+        vi_navigation_mode_keybinding = partial(
+            bindings.add, filter=ViNavigationMode()
+        )
+        vi_insert_mode_keybinding = partial(
+            bindings.add, filter=ViInsertMode()
+        )
+
+        @vi_insert_mode_keybinding("j", "k")
+        def exit_insert_mode(event: KeyPressEvent) -> None:
+            event.app.vi_state.input_mode = InputMode.NAVIGATION
+
+        @bindings.add("c-o")
+        def _cm_edit(event: KeyPressEvent) -> None:
+            $HOME/.local/bin/cmedit @(event.current_buffer.text)
+            event.current_buffer.reset()
+
+        @bindings.add("c-g")
+        def _cm_grep(event: KeyPressEvent) -> None:
+            $HOME/.local/bin/cmgrep @(event.current_buffer.text)
+            event.current_buffer.reset()
+
+_setup_keybinds()
+del _setup_keybinds
+
+
+### PROMPT ####################################################################
+
+def _setup_prompt():
+    from xonsh.prompt.base import PromptField, PromptFields
+    from xonsh.built_ins import XSH
+    from xonsh.events import events
+    from xonsh.shells.ptk_shell import PromptToolkitShell
+
+
+    $UPDATE_PROMPT_ON_KEYPRESS = True
+    $PROMPT_REFRESH_INTERVAL = 1.0
+    $DYNAMIC_CWD_WIDTH = "80%"
+
+    def vi_mode_prompt_end():
+        state = XSH.shell.shell.prompter.app.vi_state
+        mode = str(state.input_mode)
+        # $PROMPT_FIELDS["prompt_end"] = "❮"
+        if "INSERT" in mode:
+            return "❯"
+        elif "NAVIGATION" in mode:
+            return "❮"
+        elif "REPLACE" in mode:
+            return "▶"
+
+    def _prompt():
+        first_line = '{YELLOW}{env_name}{RESET}{BLUE}{cwd}{gitstatus: {}}{RESET}'
+        second_line = f"{{BOLD_GREEN}}{vi_mode_prompt_end()}{{RESET}} "
+        return first_line + "\n" + second_line
+
+    $PROMPT = _prompt
+    $RIGHT_PROMPT = " {RED}{last_return_code_if_nonzero:[{BOLD_INTENSE_RED}{}{RED}]}{RESET}"
+    $MULTILINE_PROMPT = "."
+
+    # Define what the prompt collapses into after pressing Enter
+    $MINIMAL_PROMPT = "{BOLD_INTENSE_GREEN}❯{RESET} "
+
+    @events.on_ptk_create
+    def register_transient_prompt(prompter: PromptSession[_T], **_kwargs):
+        def minimise_prompt(app: Application[_T]):
+            if app.is_done:
+                shell: PromptToolkitShell = XSH.shell.shell
+                prompter.message = shell._get_prompt_tokens("MINIMAL_PROMPT", "minimal_prompt")
+                prompter.rprompt = shell._get_prompt_tokens("MINIMAL_RPROMPT", "minimal_rprompt", default=[])
+
+        prompter.app.before_render.add_handler(minimise_prompt)
+
+    $PROMPT_FIELDS["gitstatus"].fragments = (
+        '.branch',
+        '.ahead',
+        '.behind',
+        '.operations',
+        '.stash_count',
+        '{RESET} ',
+        '.conflicts',
+        '.staged',
+        '.changed',
+        '.deleted',
+        '.untracked',
+    )
+
+    $PROMPT_FIELDS["gitstatus.branch"].prefix = "{GREEN}"
+    $PROMPT_FIELDS["gitstatus.changed"].prefix = "{YELLOW}!"
+    $PROMPT_FIELDS["gitstatus.untracked"].prefix = " {BLUE}?"
+    $PROMPT_FIELDS["gitstatus.untracked"].suffix = "{RESET}"
+    $PROMPT_FIELDS["gitstatus.ahead"].prefix = " ↑"
+    $PROMPT_FIELDS["gitstatus.behind"].prefix = " ↓"
+    $PROMPT_FIELDS["gitstatus.behind"].prefix = " ↓"
+    $PROMPT_FIELDS["gitstatus.stash_count"].prefix = " *"
+    $PROMPT_FIELDS["gitstatus.staged"].prefix = " {YELLOW}+"
+    $PROMPT_FIELDS["gitstatus.conflicts"].prefix = " {RED}~"
+
+    operations_field = $PROMPT_FIELDS["gitstatus.operations"]
+    old_updator = operations_field.updator
+    def operation_updater(fld: PromptField, ctx: PromptFields):
+        old_updator(fld, ctx)
+        fld.value = f"{fld.value.replace("|", " ").lower()}"
+        if "rebase" in fld.value:
+            RMD = $(git rev-parse --git-path 'rebase-merge/')
+            if os.path.exists(RMD):
+                num = $(cat @(RMD)msgnum)
+                end = $(cat @(RMD)end)
+                fld.value += f" {num}/{end}"
+
+    operations_field.updator = operation_updater
+    operations_field.prefix = "{RED}"
+    operations_field.suffix = "{RESET}"
+
+_setup_prompt()
+del _setup_prompt
+
+### INTEGRATIONS ##############################################################
+
+execx($(zoxide init xonsh), 'exec', __xonsh__.ctx, filename='zoxide')
+
+### XONTRIBS ##################################################################
+
+xontrib load fzf-completions
+$fzf_history_binding = "c-r"
+$fzf_file_binding = None
+$fzf_dir_binding = None
+$fzf_ssh_binding = None
+
+# xontrib load expand_braces
+
+FZF_COLORS = '--color=fg:#e5e9f0,hl:#81a1c1,fg+:#e5e9f0,bg+:#2d3441,hl+:#81a1c1,info:#eacb8a,prompt:#bf6069,pointer:#b48dac,marker:#a3be8b,spinner:#b48dac,header:#a3be8b'
+
+$FZF_TAB_OPTS = f"-1 {FZF_COLORS}"
+
+xontrib load fzf_tab
+
+### XONSH OPTIONS #############################################################
+
+$UPDATE_OS_ENVIRON = True
+$COMMANDS_CACHE_SAVE_INTERMEDIATE = True
+$HISTCONTROL = {"ignorespace", "ignoredups"}
+$COMPLETIONS_BRACKETS = False
+$XONSH_COMPLETER_MODE = "prefix"
+
+### PROGRAM OPTIONS ###########################################################
+
+# FZF
+
+$FZF_DEFAULT_OPTS = "" if not "FZF_DEFAULT_OPTS" in @.env else $FZF_DEFAULT_OPTS
+$FZF_DEFAULT_OPTS = f"""{$FZF_DEFAULT_OPTS}
+  --height 40% --layout=reverse --border --cycle --info=inline --ansi
+  --bind=ctrl-d:preview-page-down
+  --bind=ctrl-u:preview-page-up"""
+
+$FZF_DEFAULT_OPTS = f"""{$FZF_DEFAULT_OPTS} {FZF_COLORS}"""
+
+del FZF_COLORS
+
+$FZF_DEFAULT_COMMAND = 'fd --type f --hidden --follow --exclude .git'
+
+# BAT
+
+$BAT_THEME = "Nord"
+
+### MISC ######################################################################
+
+$TITLE = "{current_job:{} | }{cwd} | xonsh"
+# if !(which vivid).returncode == 0:
+#     $LS_COLORS=$(echo f"{$(vivid generate nord)}:*.plist=0;38;2;180;142;173:*.cson=0;38;2;180;142;173:*.Rmd=0;38;2;180;142;173:*.tsv=0;38;2;180;142;173" | sed 's/ //g')
+
+### COMPLETIONS ###############################################################
+
+def _setup_completions():
+    comp_dir = fp"{$XDG_DATA_HOME}/bash-completion/completions"
+    os.makedirs(comp_dir, exist_ok=True)
+
+    comp_files = []
+
+    comp_file = comp_dir / "rex"
+    rex completion bash > @(comp_file)
+    comp_files.append(comp_file)
+
+    for file in comp_files:
+        if file not in $BASH_COMPLETIONS:
+            $BASH_COMPLETIONS.append(file)
+
+_setup_completions()
+del _setup_completions

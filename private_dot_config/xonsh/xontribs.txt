@@ -1,0 +1,2 @@
+xontrib-fzf-completions==0.0.3
+xontrib-brace-expansion==0.1
