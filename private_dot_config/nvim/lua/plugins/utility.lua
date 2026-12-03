@@ -379,6 +379,7 @@ return {
       },
       library = {
         path = "~/cpro/snippets",
+        depth = 3,
       },
       recent = {
         ignored_directories = { "~/cpro/snippets" },

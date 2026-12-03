@@ -29,6 +29,7 @@ return {
         ty = { enable = true, install = false },
         vimls = { enable = true, install = true },
         vue_ls = { enable = true, install = true },
+        xonsh_lsp = { enable = true, install = false },
         yamlls = { enable = true, install = true },
       }
       vim.api.nvim_create_autocmd("LspAttach", {
@@ -151,6 +152,12 @@ return {
               },
             },
           },
+          xonsh_format = {
+            command = "xonsh",
+            args = { "format", "-" },
+            stdin = true,
+            cwd = require("conform.util").root_file({ ".xonshrc", "xonshrc", ".git" }),
+          },
         },
         formatters_by_ft = {
           erlang = { "erlfmt" },
@@ -163,6 +170,7 @@ return {
           sh = { "beautysh" },
           typescript = { "prettier" },
           vue = { "eslint_d" },
+          xonsh = { "xonsh_format" },
           zsh = { "beautysh" },
         },
       }

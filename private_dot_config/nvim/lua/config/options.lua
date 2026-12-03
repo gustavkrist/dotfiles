@@ -85,5 +85,8 @@ vim.filetype.add({
   extension = {
     http = "http",
     langium = "langium",
+    xsh = "xonsh",
+    xonshrc = "xonsh",
   },
+  filename = { [".xonshrc"] = "xonsh", ["xonshrc"] = "xonsh" },
 })

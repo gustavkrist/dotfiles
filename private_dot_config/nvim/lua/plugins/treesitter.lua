@@ -38,6 +38,7 @@ return {
         "vimdoc",
         "vue",
         "xml",
+        "xonsh",
         "yaml",
       },
       highlight = {
@@ -47,28 +48,17 @@ return {
       },
     },
     config = function(_, opts)
-      local parsers = require("nvim-treesitter.parsers")
-
-      -- Setup https://github.com/ionide/tree-sitter-fsharp
-      parsers.fsharp = {
-        install_info = {
-          url = "https://github.com/ionide/tree-sitter-fsharp",
-          branch = "main",
-          files = { "src/scanner.c", "src/parser.c" },
-          location = "fsharp",
-          generate = false,
-        },
-        filetype = "fsharp",
-      }
-
-      parsers.lua_patterns = {
-        install_info = {
-          url = "https://github.com/OXY2DEV/tree-sitter-lua_patterns",
-          branch = "main",
-          files = { "src/parser.c" },
-          generate = false,
-        },
-      }
+      vim.api.nvim_create_autocmd("User", {
+        pattern = "TSUpdate",
+        callback = function()
+          require("nvim-treesitter.parsers").xonsh = {
+            install_info = {
+              url = "https://github.com/FoamScience/tree-sitter-xonsh",
+              queries = "queries/",
+            },
+          }
+        end,
+      })
 
       require("nvim-treesitter").setup(opts)
 

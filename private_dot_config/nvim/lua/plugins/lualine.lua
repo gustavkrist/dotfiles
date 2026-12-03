@@ -60,7 +60,7 @@ return {
       local icons = require("util.icons")
 
       local function hide_in_width()
-        return vim.o.columns > 100
+        return vim.o.columns > 80
       end
 
       local function env_cleanup(venv)
@@ -399,28 +399,6 @@ return {
         },
         extensions = {},
       }
-      if require("util.plugins").has("ipynb.nvim") then
-        statusbar.sections.lualine_x = {
-          components.diagnostics,
-          components.typst_doc_stats,
-          components.tuna_download,
-          components.tuna_submitting,
-          components.lsp,
-          {
-            function()
-              local text, _ = require("ipynb.kernel").statusline()
-              return text
-            end,
-            cond = require("ipynb.kernel").statusline_visible,
-            color = function()
-              return require("ipynb.kernel").statusline_color()
-            end,
-          },
-          components.copilot,
-          components.spaces,
-          components.filetype,
-        }
-      end
       return statusbar
     end,
     event = "VeryLazy",
