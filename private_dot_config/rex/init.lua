@@ -10,7 +10,8 @@ require("actions")
 
 rex.bind(mod .. "p", "client.palette.toggle")
 
-rex.bind(mod .. "t", "create_new_tab_next")
+-- rex.bind(mod .. "t", "create_new_tab_next")
+rex.bind(mod .. "t", "client.tab.new")
 rex.bind(mod .. "l", "client.tab.next")
 rex.bind(mod .. "h", "client.tab.previous")
 rex.bind(mod .. ",", "client.tab.move.backward")
