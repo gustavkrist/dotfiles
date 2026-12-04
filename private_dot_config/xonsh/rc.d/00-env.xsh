@@ -14,7 +14,7 @@ $COLORTERM = "truecolor"
 $XDG_CONFIG_HOME = f"{$HOME}/.config"
 $XDG_DATA_HOME = f"{$HOME}/.local/share"
 $XDG_CACHE_HOME = f"{$HOME}/.cache"
-$DOTNET_ROOT = f"{$HOME}/.dotnet"
+$DOTNET_ROOT = fp"{$HOME}/.dotnet"
 $DOTNET_CLI_TELEMETRY_OPTOUT = "1"
 
 ### PATH ######################################################################
