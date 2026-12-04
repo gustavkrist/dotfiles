@@ -19,7 +19,7 @@ $DOTNET_CLI_TELEMETRY_OPTOUT = "1"
 
 ### PATH ######################################################################
 
-$PATH.append("$HOME/.local/bin")
+$PATH.append(p"$HOME/.local/bin")
 
 if ON_DARWIN or ON_LINUX:
     source-sh "$HOME/.cargo/env"
@@ -34,6 +34,12 @@ if ON_DARWIN or ON_LINUX:
     if not os.path.exists(f"{$XDG_DATA_HOME}/yabai/padding.txt"):
         mkdir -p $XDG_DATA_HOME/yabai
         echo 8 > $XDG_DATA_HOME/yabai/padding.txt
+
+if ON_WINDOWS:
+    $PATH.append(p"$HOME/.dotnetup")
+    $PATH.append(p"$HOME/.dotnet")
+    $PATH.append(p"$HOME/.dotnet/tools")
+    $DOTNET_ROOT = p"$HOME/AppData/Local/dotnetup/dotnet"
 
 ### COLORED MAN PAGES #########################################################
 
