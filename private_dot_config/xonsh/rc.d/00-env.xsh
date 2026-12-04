@@ -50,13 +50,14 @@ if $XONSH_INTERACTIVE:
 
 # -- AI -----------------------------------------------------------------------
 
-$NEURALWATT_API_KEY = $(cat $HOME/.neuralwatt)
-$ANTHROPIC_BASE_URL = "https://api.neuralwatt.com"
-$ANTHROPIC_AUTH_TOKEN = $NEURALWATT_API_KEY
-$ANTHROPIC_MODEL = "deepseek-v4.1-flash"
-$ANTHROPIC_DEFAULT_OPUS_MODEL = "deepseek-v4.1-flash"
-$ANTHROPIC_DEFAULT_SONNET_MODEL = "deepseek-v4.1-flash"
-$ANTHROPIC_DEFAULT_HAIKU_MODEL = "deepseek-v4.1-flash"
-$CLAUDE_CODE_SUBAGENT_MODEL = "deepseek-v4.1-flash"
-$CLAUDE_CODE_EFFORT_LEVEL = "max"
-$CLAUDE_CODE_AUTO_COMPACT_WINDOW = 786432
+if os.path.exists("$HOME/neuralwatt"):
+    $NEURALWATT_API_KEY = $(cat $HOME/.neuralwatt)
+    $ANTHROPIC_BASE_URL = "https://api.neuralwatt.com"
+    $ANTHROPIC_AUTH_TOKEN = $NEURALWATT_API_KEY
+    $ANTHROPIC_MODEL = "deepseek-v4.1-flash"
+    $ANTHROPIC_DEFAULT_OPUS_MODEL = "deepseek-v4.1-flash"
+    $ANTHROPIC_DEFAULT_SONNET_MODEL = "deepseek-v4.1-flash"
+    $ANTHROPIC_DEFAULT_HAIKU_MODEL = "deepseek-v4.1-flash"
+    $CLAUDE_CODE_SUBAGENT_MODEL = "deepseek-v4.1-flash"
+    $CLAUDE_CODE_EFFORT_LEVEL = "max"
+    $CLAUDE_CODE_AUTO_COMPACT_WINDOW = 786432
