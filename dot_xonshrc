@@ -167,6 +167,7 @@ $COMMANDS_CACHE_SAVE_INTERMEDIATE = True
 $HISTCONTROL = {"ignorespace", "ignoredups"}
 $COMPLETIONS_BRACKETS = False
 $XONSH_COMPLETER_MODE = "prefix"
+$INTENSIFY_COLORS_ON_WIN = False
 
 ### PROGRAM OPTIONS ###########################################################
 
