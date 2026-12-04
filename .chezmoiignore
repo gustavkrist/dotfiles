@@ -1,11 +1,13 @@
 {{- if eq .chezmoi.os "windows" -}}
 *
 !.ideavimrc
+!.xonshrc
 !.config
 .config/*
 !.config/wezterm
 !.config/rex
 !.config/kmonad
+!.config/xonsh
 !AppData/
 {{- else }}
 AppData/
