@@ -66,7 +66,6 @@ def _setup_prompt():
     def vi_mode_prompt_end():
         state = XSH.shell.shell.prompter.app.vi_state
         mode = str(state.input_mode)
-        # $PROMPT_FIELDS["prompt_end"] = "❮"
         if "INSERT" in mode:
             return "❯"
         elif "NAVIGATION" in mode:
@@ -102,7 +101,6 @@ def _setup_prompt():
         '.behind',
         '.operations',
         '.stash_count',
-        '{RESET} ',
         '.conflicts',
         '.staged',
         '.changed',
@@ -110,16 +108,40 @@ def _setup_prompt():
         '.untracked',
     )
 
+    def _clean_gitstatus_update(ctx: PromptFields) -> None:
+        gs = $PROMPT_FIELDS['gitstatus']
+        # Check if inside a git repo using the built-in repo_path field
+        if ctx.pick_val($PROMPT_FIELDS['gitstatus.repo_path']) is None:
+            gs.value = None
+            return
+
+        parts = []
+        for frag in gs.get_frags(ctx.xsh.env):
+            if frag.startswith('.'):
+                rendered = ctx.pick($PROMPT_FIELDS[f'gitstatus{frag}'])
+                if rendered and isinstance(rendered, str):
+                    parts.append(rendered)
+                elif rendered:
+                    parts.append(rendered.prefix + str(rendered.value) + rendered.suffix)
+            else:
+                parts.append(frag)
+
+        # Join only non-empty parts with your desired separator
+        gs.value = " ".join(parts)
+
+    $PROMPT_FIELDS['gitstatus'].update = _clean_gitstatus_update
+
     $PROMPT_FIELDS["gitstatus.branch"].prefix = "{GREEN}"
     $PROMPT_FIELDS["gitstatus.changed"].prefix = "{YELLOW}!"
-    $PROMPT_FIELDS["gitstatus.untracked"].prefix = " {BLUE}?"
+    $PROMPT_FIELDS["gitstatus.deleted"].prefix = "{RED}-"
+    $PROMPT_FIELDS["gitstatus.untracked"].prefix = "{BLUE}?"
     $PROMPT_FIELDS["gitstatus.untracked"].suffix = "{RESET}"
-    $PROMPT_FIELDS["gitstatus.ahead"].prefix = " ↑"
-    $PROMPT_FIELDS["gitstatus.behind"].prefix = " ↓"
-    $PROMPT_FIELDS["gitstatus.behind"].prefix = " ↓"
-    $PROMPT_FIELDS["gitstatus.stash_count"].prefix = " *"
-    $PROMPT_FIELDS["gitstatus.staged"].prefix = " {YELLOW}+"
-    $PROMPT_FIELDS["gitstatus.conflicts"].prefix = " {RED}~"
+    $PROMPT_FIELDS["gitstatus.ahead"].prefix = "↑"
+    $PROMPT_FIELDS["gitstatus.behind"].prefix = "↓"
+    $PROMPT_FIELDS["gitstatus.behind"].prefix = "↓"
+    $PROMPT_FIELDS["gitstatus.stash_count"].prefix = "*"
+    $PROMPT_FIELDS["gitstatus.staged"].prefix = "{YELLOW}+"
+    $PROMPT_FIELDS["gitstatus.conflicts"].prefix = "{RED}~"
 
     operations_field = $PROMPT_FIELDS["gitstatus.operations"]
     old_updator = operations_field.updator
@@ -191,7 +213,7 @@ $BAT_THEME = "Nord"
 
 ### MISC ######################################################################
 
-$TITLE = "{current_job:{} | }{cwd} | xonsh"
+$TITLE = "{current_job:{} | }{short_cwd} | xonsh"
 # if !(which vivid).returncode == 0:
 #     $LS_COLORS=$(echo f"{$(vivid generate nord)}:*.plist=0;38;2;180;142;173:*.cson=0;38;2;180;142;173:*.Rmd=0;38;2;180;142;173:*.tsv=0;38;2;180;142;173" | sed 's/ //g')
 
