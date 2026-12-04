@@ -4,6 +4,7 @@
 !.xonshrc
 !.config
 .config/*
+!.config/nvim
 !.config/wezterm
 !.config/rex
 !.config/kmonad

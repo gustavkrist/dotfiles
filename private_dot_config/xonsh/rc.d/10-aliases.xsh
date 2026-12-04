@@ -21,3 +21,11 @@ if $XONSH_INTERACTIVE:
         "..": lambda x: $[cd @("/".join([".."] * int(1 if not x else x[0])))],
         "richer": lambda x: $[rich @(x) --force-terminal | less -R],
     }
+
+    if ON_WINDOWS:
+        win_cmd_aliases = [
+            "cls", "copy", "del", "dir", "erase", "md", "mkdir", "mklink",
+            "move", "rd", "ren", "rename", "rmdir", "time", "type", "vol",
+        ]
+        for alias in win_cmd_aliases:
+            aliases.pop(alias, None)
