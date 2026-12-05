@@ -4,6 +4,6 @@ files = $(chezmoi managed --path-style absolute --exclude dirs
         | @error_ignore @lines fzf -q @(initial_query) -m --height 90% \
           --bind=pgup:preview-page-up,pgdn:preview-page-down \
           --preview "bat --theme Nord --style=numbers --color=always --paging=never --line-range :500 {}" \
-          --preview-window "~4,+{2}+4/3,<80(down)")
+          --preview-window "+{2}+4/3,<80(down)")
 if files and files[0]:
     chezmoi edit --apply --watch @(files)
