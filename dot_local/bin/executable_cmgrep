@@ -8,7 +8,7 @@ def get_output_fn(string):
     return output
 
 if ON_WINDOWS:
-│   preview = """for /f "delims=" %i in ('chezmoi source-path {1}') do bat --style=numbers --color=always --paging=never --highlight-line {2} "%i" """
+    preview = """for /f "delims=" %i in ('chezmoi source-path {1}') do bat --style=numbers --color=always --paging=never --highlight-line {2} "%i" """
 else:
     preview = """bat --style=numbers --color=always --paging=never --highlight-line {2} $(chezmoi source-path {1})"""
 
