@@ -348,6 +348,7 @@ return {
       downloaded_contests_directory = "$(HOME)/cpro/contests/$(JUDGE)/$(CONTEST)",
       downloaded_contests_problems_path = "$(PROBLEM)/Program.$(FEXT)",
       testcases_directory = "testcases",
+      maximum_time = 30000,
       scratch = {
         file = vim.fn.stdpath("cache") .. "/tuna_scratch.$(FEXT)",
         extension = "py", -- language of the scratch when no solution buffer says otherwise
