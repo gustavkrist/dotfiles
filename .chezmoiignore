@@ -9,8 +9,10 @@
 !.config/rex
 !.config/kmonad
 !.config/xonsh
+!.local
+.local/bin/*
 !.local/bin/cmedit
-!.local/bin/grep
+!.local/bin/cmgrep
 !AppData/
 {{- else }}
 AppData/

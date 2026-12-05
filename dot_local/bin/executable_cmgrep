@@ -1,21 +1,28 @@
 #!/usr/bin/env xonsh
 import re
+from xonsh.platform import ON_WINDOWS
 
 def get_output_fn(string):
     def output(_, stdin=None, stdout=None):
         stdout.write(string)
     return output
 
+if ON_WINDOWS:
+    preview = """xonsh -c ^"bat --style=numbers --color=always --paging=never --highlight-line {2} $(chezmoi source-path {1})" """
+else:
+    preview = """bat --style=numbers --color=always --paging=never --highlight-line {2} $(chezmoi source-path {1})"""
+
 initial_query = "" if len($ARGS) < 2 else $ARGS[1]
 paths = $(@lines rg --column --color=always --smart-case --hyperlink-format=none '' $(chezmoi source-path))
-sp = {path: re.search(r"/[a-zA-Z0-9_\-./ ]+", path).group() for path in paths}
+sp = {path: re.search(r"(?:[A-Z]:)?/[a-zA-Z0-9_\-./\\ ]+", path).group() for path in paths}
 sp_set = list(set(sp.values()))
 tp = {s: t for s, t in zip(sp_set, $(@(get_output_fn("\0".join(sp_set))) | @lines xargs -0 chezmoi target-path))}
-fixed_paths = [p.replace(sp[p], tp[sp[p]]).replace($HOME, "~") for p in paths]
+fixed_paths = [p.replace(sp[p], tp[sp[p]]).replace($HOME.replace("\\", "/"), "~") for p in paths]
 output = get_output_fn("\n".join(fixed_paths))
 fzf_res = $(@(output) | @error_ignore fzf -q @(initial_query) --height 90% --ansi \
+            --bind=pgup:preview-page-up,pgdn:preview-page-down \
             --delimiter=: --accept-nth "{1}|{2}" --freeze-right 1 \
-            --hscroll-off 50 --preview f"""bat --style=full --color=always --highlight-line {{2}} $(chezmoi source-path {{1}})""" \
+            --hscroll-off 50 --preview @(preview) \
             --preview-window "~4,+{2}+4/3,<80(down)")
 
 if fzf_res.strip():
