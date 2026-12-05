@@ -23,7 +23,7 @@ fzf_res = $(@(output) | @error_ignore fzf -q @(initial_query) --height 90% --ans
             --bind=pgup:preview-page-up,pgdn:preview-page-down \
             --delimiter=: --accept-nth "{1}|{2}" --freeze-right 1 \
             --hscroll-off 50 --preview @(preview) \
-            --preview-window "+{2}+4/3,<80(down)")
+            --preview-window "+{2}/3,<80(down)")
 
 if fzf_res.strip():
     path, line = fzf_res.strip().split("|")
