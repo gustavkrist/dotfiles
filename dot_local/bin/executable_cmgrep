@@ -1,0 +1,27 @@
+#!/usr/bin/env xonsh
+import re
+
+initial_query = "" if len($ARGS) < 2 else $ARGS[1]
+cm_path = $(chezmoi source-path)
+xonsh_code = """\
+import sys
+import re
+paths = sys.stdin.readlines()
+sp = {path: re.search(r"/[a-zA-Z0-9_\\-./ ]+", path).group() for path in paths}
+sp_set = list(set(sp.values()))
+def output(_, stdin=None, stdout=None):
+    stdout.write("\0".join(sp_set))
+tp = {s: t for s, t in zip(sp_set, $(@(output) | @lines xargs -0 chezmoi target-path))}
+fixed_paths = [p.replace(sp[p], tp[sp[p]]).replace("$HOME", "~") for p in paths]
+_ = sys.stdout.write("".join(fixed_paths))
+"""
+reload = f"""reload(rg --column --color=always --smart-case --hyperlink-format=none {{q}} {cm_path} | xonsh -c '{xonsh_code}')"""
+fzf_res = $(@error_ignore fzf -q @(initial_query) --height 90% --disabled --ansi --bind f"start:{reload}" \
+            --bind f"change:{reload}" --delimiter : --accept-nth "{1}|{2}" --freeze-right 1 \
+            --hscroll-off 50 --preview f"""bat --style=full --color=always --highlight-line {{2}} $(chezmoi source-path {{1}})""" \
+            --preview-window "~4,+{2}+4/3,<80(down)")
+
+if fzf_res.strip():
+    path, line = fzf_res.strip().split("|")
+    with @.env.swap(EDITOR=f"nvim +{line}"):
+        chezmoi edit --apply --watch @(path)
